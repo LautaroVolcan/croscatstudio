@@ -32,6 +32,16 @@ body {
 
 a { color: inherit; }
 
+/* Page dot grid (js/dots.js), fixed behind everything */
+.page-dots {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: none;
+}
+
 /* ---------- Nav ---------- */
 .nav {
   position: fixed;

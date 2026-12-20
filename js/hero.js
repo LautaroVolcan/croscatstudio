@@ -32,7 +32,7 @@
   in vec2 a_pos; in float a_lum; in float a_depth; in float a_seed; in float a_kind; in float a_red;
   uniform vec2 u_res; uniform float u_dpr, u_time, u_intro, u_scroll, u_gap, u_motion, u_dim;
   uniform vec3 u_ptr; uniform vec2 u_par; uniform vec4 u_lens;
-  out float v_alpha; out float v_red;
+  out float v_alpha; out float v_red; out float v_glow;
   void main() {
     float isR = a_kind;
     vec2 p = a_pos;
@@ -64,11 +64,23 @@
     gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
 
     float size = isR > 0.5 ? u_gap * mix(0.38, 1.05, a_lum) : 1.15;
-    gl_PointSize = max(size * u_dpr, 1.0);
+
+    // Per-particle twinkle and rare sparkles
+    float tw = 0.72 + 0.28 * sin(u_time * (0.5 + 2.6 * fract(a_seed * 17.3)) + a_seed * 44.0) * u_motion;
+    float spark = pow(max(0.0, sin(u_time * 0.31 + a_seed * 97.0)), 80.0) * u_motion;
+
+    // Light sweep: a soft band that travels up and down the bust
+    float yN = a_pos.y / u_res.y - 0.22 * (a_pos.x / u_res.x);
+    float bandC = mix(-0.15, 0.95, 0.5 + 0.5 * sin(u_time * 0.42));
+    float band = exp(-pow((yN - bandC) / 0.085, 2.0)) * u_motion * isR;
+    float breath = 1.0 + 0.10 * sin(u_time * 0.6) * u_motion;
+    v_glow = band;
 
     float a = isR > 0.5
-      ? (0.22 + 0.78 * a_lum) * t * (1.0 - s * 0.95) * u_dim
-      : 0.08 + 0.05 * sin(u_time * 1.3 + a_seed * 60.0) * u_motion;
+      ? (0.22 + 0.78 * a_lum) * t * (1.0 - s * 0.95) * u_dim * (0.84 + 0.16 * tw) * breath * (1.0 + 1.1 * band)
+      : (0.07 + 0.07 * tw + 0.55 * spark);
+    size *= 1.0 + 0.35 * band;
+    gl_PointSize = max(size * u_dpr, 1.0);
 
     // No particles inside the lens: the photo shows there
     float lr = u_lens.z * u_lens.w;
@@ -80,7 +92,7 @@
 
   const POINT_FS = `#version 300 es
   precision mediump float;
-  in float v_alpha; in float v_red;
+  in float v_alpha; in float v_red; in float v_glow;
   out vec4 o;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
@@ -88,6 +100,7 @@
     vec3 cream = vec3(0.953, 0.867, 0.831);
     vec3 red = vec3(0.86, 0.27, 0.23);
     vec3 col = mix(cream, red, clamp(v_red, 0.0, 1.0) * 0.85);
+    col = mix(col, vec3(1.0), clamp(v_glow, 0.0, 1.0) * 0.6);   // the sweep whitens the dots
     float a = v_alpha * m;
     o = vec4(col * a, a);
   }`;
@@ -253,6 +266,7 @@
     const dp = sample(depthImg, cols, rows, gap);
     const thr = CONFIG.lumThreshold;
     const data = [];
+    let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     const rnd = mulberry32(7);
 
     for (let j = 0; j < rows; j++) {
@@ -264,9 +278,14 @@
         const lum = Math.pow(Math.min(1, (L - thr) / 0.8), 0.75);
         const red = Math.max(0, Math.min(1, ((r - (g + b) / 2) / 255) * 3));
         const jx = (rnd() - 0.5) * gap * 0.7, jy = (rnd() - 0.5) * gap * 0.7;
-        data.push((i + 0.5) * gap + jx, (j + 0.5) * gap + jy, lum, dp[k] / 255, rnd(), 1, red);
+        const x = (i + 0.5) * gap + jx, y = (j + 0.5) * gap + jy;
+        data.push(x, y, lum, dp[k] / 255, rnd(), 1, red);
+        if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
       }
     }
+
+    // Robot bounds: the lens only follows the mouse inside them
+    state.bounds = { x0: bx0 - 40, y0: by0 - 40, x1: bx1 + 40, y1: by1 + 40 };
 
     // Background: faint dots where the robot isn't
     const bg = CONFIG.bgGap;
@@ -360,8 +379,10 @@
     ptr.y = lerp(ptr.y, ptr.ty, 0.18);
     ptr.k = lerp(ptr.k, active ? 1 : 0, 0.08);
 
+    const b = state.bounds;
+    const onRobot = b && ptr.tx > b.x0 && ptr.tx < b.x1 && ptr.ty > b.y0 && ptr.ty < b.y1;
     let lx, ly, lensTarget;
-    if (active) {
+    if (active && onRobot) {
       lx = ptr.tx; ly = ptr.ty;
       lensTarget = ptr.over ? 0 : 1;
     } else {

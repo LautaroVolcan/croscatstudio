@@ -8,6 +8,7 @@ Static site (HTML, CSS and JS, no build step) for GitHub Pages.
 index.html
 css/styles.css      dark palette v2, typography, layout
 js/hero.js          hero: WebGL2 particles + lens
+js/dots.js          page-wide dot grid with cursor ripples
 assets/img/         images used by the site
 assets/source/      Magnific originals (not committed)
 ```
@@ -26,11 +27,14 @@ then open http://localhost:8000
 
 - The robot photo (`robot-hero.webp`) is turned into particles; brightness sets each dot's size.
 - `robot-depth.png` (Magnific depth map) drives the parallax: closer parts move more with the mouse.
-- The lens follows the cursor and shows the real photo; with no mouse it roams over the head.
+- A soft band of light sweeps up and down the bust; each particle twinkles slightly.
+- The lens follows the cursor over the robot and shows the real photo; elsewhere, or with no mouse, it roams over the head.
 - On scroll the robot breaks up towards the top right, like the logo dot.
 - Without WebGL2 the static photo is shown. With "reduce motion" there is no intro and no automatic movement.
 
-Tweakable values live in `CONFIG` at the top of `js/hero.js`.
+Tweakable values live in `CONFIG` at the top of `js/hero.js` and `O` at the top of `js/dots.js`.
+
+Behind the whole page there is a faint dot grid; moving the mouse sends ripples through it.
 
 ## Image source
 
