@@ -55,6 +55,13 @@ a { color: inherit; }
   padding: 0 var(--pad-x);
   background: linear-gradient(to bottom, rgba(11, 7, 8, .85), rgba(11, 7, 8, 0));
 }
+.nav { transition: background-color .3s, border-color .3s; border-bottom: 1px solid transparent; }
+.nav--solid {
+  background: rgba(11, 7, 8, .88);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom-color: var(--line);
+}
 .nav__logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .logo-dot { width: 30px; height: 30px; }
 .wordmark { white-space: nowrap; font-family: var(--font-display); font-weight: 300; font-size: 18px; letter-spacing: -.01em; }
@@ -161,14 +168,117 @@ a { color: inherit; }
   .hero__fallback { object-position: 72% center; }
 }
 
-/* ---------- Sections (to do) ---------- */
-.section-stub {
-  min-height: 60vh;
-  padding: 120px var(--pad-x);
-  border-top: 1px solid var(--line);
+/* ---------- Section titles ---------- */
+.section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -.03em;
 }
-.section-stub h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.8rem, 3vw, 2.6rem); }
+.section-title__light { font-weight: 300; color: rgba(243, 221, 212, .62); }
+
+/* ---------- Projects ---------- */
+.projects { padding: 140px var(--pad-x) 120px; }
+.projects__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-bottom: 56px;
+}
+.projects__intro { margin: 0; max-width: 320px; color: var(--muted); }
+
+.project-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.project {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.1fr) 2fr 1.2fr 64px 32px;
+  align-items: center;
+  gap: 24px;
+  padding: 30px 8px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  transition: background-color .25s, padding .25s;
+}
+.project:hover, .project:focus-visible { background: rgba(28, 10, 12, .7); padding-left: 20px; padding-right: 20px; }
+.project:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.project__name { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -.02em; }
+.project__desc { margin: 0; color: var(--muted); }
+.project__tags { margin: 0; font-size: 14px; color: var(--muted); }
+.project__year { margin: 0; font-size: 14px; color: var(--muted); text-align: right; }
+.project__arrow { justify-self: end; color: var(--muted); transition: color .2s, transform .2s; }
+.project:hover .project__arrow { color: var(--red); transform: translate(2px, -2px); }
 
 @media (max-width: 820px) {
-  .no-gl .hero__fallback { opacity: .45; }
+  .projects { padding-top: 100px; }
+  .project { grid-template-columns: 1fr auto; gap: 6px 16px; padding: 24px 4px; }
+  .project__name { grid-column: 1; }
+  .project__arrow { grid-column: 2; grid-row: 1; }
+  .project__desc, .project__tags { grid-column: 1 / -1; }
+  .project__year { display: none; }
 }
+
+/* ---------- Footer ---------- */
+.footer { padding: 120px var(--pad-x) 36px; border-top: 1px solid var(--line); }
+.footer__main { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 64px; }
+.footer__cta { max-width: 560px; }
+.footer__text { margin: 24px 0 32px; color: var(--muted); }
+.footer__mail {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+  text-decoration: none;
+  border-bottom: 1px solid var(--red);
+  padding-bottom: 4px;
+}
+.footer__mail:hover { color: var(--red-hover); }
+.footer__cols { display: flex; gap: 72px; }
+.footer__label { margin: 0 0 16px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.footer__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.footer__list a { text-decoration: none; opacity: .85; }
+.footer__list a:hover { opacity: 1; color: var(--text); }
+.footer__social a::after { content: " ↗"; color: var(--muted); }
+.footer__bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 96px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.footer__bottom p { margin: 0; }
+.footer__bottom a { text-decoration: none; }
+
+/* ---------- Cursor (js/site.js) ----------
+   The native cursor only shows over things you can click.
+   Over the robot the lens is the cursor; elsewhere a small red ring. */
+@media (hover: hover) and (pointer: fine) {
+  html.custom-cursor,
+  html.custom-cursor * { cursor: none; }
+  html.custom-cursor a,
+  html.custom-cursor button,
+  html.custom-cursor [role="button"],
+  html.custom-cursor summary,
+  html.custom-cursor label { cursor: pointer; }
+}
+.cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 1.5px solid var(--red);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s, width .2s, height .2s, margin .2s;
+}
+html.cursor-show .cursor-ring { opacity: 1; }
+html.cursor-link .cursor-ring,
+html.cursor-gl .cursor-ring { opacity: 0; }

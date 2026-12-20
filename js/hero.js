@@ -13,7 +13,7 @@
     head: { x: 0.70, y: 0.24 },        // head centre in the photo (0-1), for the automatic lens
     lumThreshold: 0.06,                // below this is background
     bgGap: 7,                          // background dot spacing (CSS px)
-    lens: { radius: 150, radiusMobile: 105, mag: 1.12 },
+    lens: { radius: 150, radiusMobile: 105, cursorRadius: 13, mag: 1.12 },
     introMs: 2200,
     idleMs: 2500,                      // with no mouse movement, the lens goes automatic
   };
@@ -84,7 +84,7 @@
 
     // No particles inside the lens: the photo shows there
     float lr = u_lens.z * u_lens.w;
-    a *= smoothstep(lr - 4.0, lr + 3.0, length(p - u_lens.xy));
+    if (lr > 30.0) a *= smoothstep(lr - 4.0, lr + 3.0, length(p - u_lens.xy));
 
     v_alpha = a;
     v_red = a_red * isR;
@@ -153,14 +153,16 @@
     // Dashed vertical axis
     float dash = step(0.5, fract(sp.y / 7.0));
     g = max(g, smoothstep(0.9, 0.0, abs(v.x)) * dash * 0.55);
-    col = mix(col, red, g * 0.75);
+    col = mix(col, red, g * 0.75 * smoothstep(30.0, 90.0, r));
 
     // Rim
     float ring = smoothstep(1.6, 0.0, abs(d - (r - 0.8)));
     col = mix(col, red, ring);
 
     col *= 1.0 - 0.22 * k * k * k;
-    float a = smoothstep(r + 1.0, r - 1.0, d);
+    // Small lens (cursor mode): only the red ring, no fill
+    float fill = smoothstep(24.0, 70.0, r);
+    float a = smoothstep(r + 1.0, r - 1.0, d) * max(fill, ring);
     o = vec4(col * a, a);
   }`;
 
@@ -266,6 +268,7 @@
     const dp = sample(depthImg, cols, rows, gap);
     const thr = CONFIG.lumThreshold;
     const data = [];
+    const mask = new Uint8Array(cols * rows);
     let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     const rnd = mulberry32(7);
 
@@ -278,6 +281,7 @@
         const lum = Math.pow(Math.min(1, (L - thr) / 0.8), 0.75);
         const red = Math.max(0, Math.min(1, ((r - (g + b) / 2) / 255) * 3));
         const jx = (rnd() - 0.5) * gap * 0.7, jy = (rnd() - 0.5) * gap * 0.7;
+        mask[j * cols + i] = 1;
         const x = (i + 0.5) * gap + jx, y = (j + 0.5) * gap + jy;
         data.push(x, y, lum, dp[k] / 255, rnd(), 1, red);
         if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
@@ -286,6 +290,7 @@
 
     // Robot bounds: the lens only follows the mouse inside them
     state.bounds = { x0: bx0 - 40, y0: by0 - 40, x1: bx1 + 40, y1: by1 + 40 };
+    state.mask = { data: mask, cols, rows, gap };
 
     // Background: faint dots where the robot isn't
     const bg = CONFIG.bgGap;
@@ -307,6 +312,21 @@
     gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
   }
 
+  // Is there robot within `rad` px of (x, y)? Sparse check on the sampling grid.
+  function nearRobot(x, y, rad) {
+    const m = state.mask;
+    if (!m) return false;
+    const ci = Math.floor(x / m.gap), cj = Math.floor(y / m.gap), n = Math.ceil(rad / m.gap);
+    for (let j = cj - n; j <= cj + n; j += 2) {
+      if (j < 0 || j >= m.rows) continue;
+      for (let i = ci - n; i <= ci + n; i += 2) {
+        if (i < 0 || i >= m.cols) continue;
+        if (m.data[j * m.cols + i]) return true;
+      }
+    }
+    return false;
+  }
+
   function mulberry32(a) {
     return () => {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -323,7 +343,6 @@
     state.dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(state.W * state.dpr);
     canvas.height = Math.round(state.H * state.dpr);
-    state.lens.r = state.W < 820 ? CONFIG.lens.radiusMobile : CONFIG.lens.radius;
     if (photo) buildPoints();
   }
 
@@ -333,6 +352,7 @@
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     const p = state.ptr;
     p.touch = e.pointerType === 'touch';
+    p.cx = e.clientX; p.cy = e.clientY;
     if (p.touch) return;
     p.tx = x; p.ty = y;
     if (p.x < -9000) { p.x = x; p.y = y; }
@@ -345,6 +365,11 @@
 
   const updateScroll = () => {
     const rect = hero.getBoundingClientRect();
+    const p = state.ptr;
+    if (p.cx !== undefined && !p.touch) {
+      p.tx = p.cx - rect.left; p.ty = p.cy - rect.top;
+      p.inside = p.tx >= 0 && p.ty >= 0 && p.tx <= rect.width && p.ty <= rect.height;
+    }
     state.scroll = Math.min(1, Math.max(0, -rect.top / rect.height));
     kick();
   };
@@ -373,31 +398,36 @@
     const t = now / 1000;
     const intro = reduceMotion ? 1 : Math.min(1, (now - state.introStart) / CONFIG.introMs);
 
-    // Cursor and lens
-    const active = ptr.inside && !ptr.touch && now - ptr.last < CONFIG.idleMs;
+    // Cursor and lens. Inside the hero the lens IS the cursor:
+    // a small ring over empty space that opens into the magnifier over the robot.
+    const active = ptr.inside && !ptr.touch;
     ptr.x = lerp(ptr.x, ptr.tx, 0.18);
     ptr.y = lerp(ptr.y, ptr.ty, 0.18);
-    ptr.k = lerp(ptr.k, active ? 1 : 0, 0.08);
+    const pushing = active && now - ptr.last < CONFIG.idleMs;
+    ptr.k = lerp(ptr.k, pushing ? 1 : 0, 0.08);
 
     const b = state.bounds;
-    const onRobot = b && ptr.tx > b.x0 && ptr.tx < b.x1 && ptr.ty > b.y0 && ptr.ty < b.y1;
-    let lx, ly, lensTarget;
-    if (active && onRobot) {
+    const onRobot = b && ptr.tx > b.x0 && ptr.tx < b.x1 && ptr.ty > b.y0 && ptr.ty < b.y1 && nearRobot(ptr.tx, ptr.ty, 36);
+    const fullR = W < 820 ? CONFIG.lens.radiusMobile : CONFIG.lens.radius;
+    let lx, ly, lensTarget, rTarget = fullR;
+    if (active) {
       lx = ptr.tx; ly = ptr.ty;
-      lensTarget = ptr.over ? 0 : 1;
+      lensTarget = ptr.over ? 0 : 1;          // over a link the native pointer shows instead
+      if (!onRobot) rTarget = CONFIG.lens.cursorRadius;
     } else {
-      // Automatic mode: the lens roams over the head
+      // Automatic mode (mouse outside the hero, or touch): the lens roams over the head
       const hx = cover.x + CONFIG.head.x * photo.naturalWidth * cover.s;
       const hy = cover.y + CONFIG.head.y * photo.naturalHeight * cover.s;
       lx = hx + Math.sin(t * 0.45) * 90;
       ly = hy + Math.sin(t * 0.7 + 1.2) * 55;
       lensTarget = reduceMotion ? 0 : 1;
     }
-    if (intro < 1) lensTarget = 0;
-    lensTarget *= Math.max(0, 1 - state.scroll * 4);  // the lens fades out as you start scrolling
-    lens.x = lerp(lens.x || lx, lx, active ? 0.2 : 0.04);
-    lens.y = lerp(lens.y || ly, ly, active ? 0.2 : 0.04);
-    lens.on = lerp(lens.on, lensTarget, 0.1);
+    if (intro < 1 && !active) lensTarget = 0;
+    if (!active) lensTarget *= Math.max(0, 1 - state.scroll * 4);  // the roaming lens fades out on scroll
+    lens.x = lerp(lens.x || lx, lx, active ? 0.35 : 0.04);
+    lens.y = lerp(lens.y || ly, ly, active ? 0.35 : 0.04);
+    lens.r = lerp(lens.r, rTarget, 0.14);
+    lens.on = lerp(lens.on, lensTarget, active ? 0.25 : 0.1);
 
     const px = active ? (ptr.x / W - 0.5) * 2 : Math.sin(t * 0.3) * 0.3;
     const py = active ? (ptr.y / H - 0.5) * 2 : Math.cos(t * 0.25) * 0.2;
@@ -447,7 +477,7 @@
     gl.bindVertexArray(null);
 
     // With reduced motion, only redraw when something changes
-    const settling = Math.abs(lens.on - lensTarget) > 0.01 || ptr.k > 0.01;
+    const settling = Math.abs(lens.on - lensTarget) > 0.01 || Math.abs(lens.r - rTarget) > 0.5 || ptr.k > 0.01;
     if (!reduceMotion || settling) kick();
   }
 

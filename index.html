@@ -26,8 +26,7 @@
     </a>
     <nav class="nav__links" aria-label="Main">
       <a href="#projects">Projects</a>
-      <a href="#services">Services</a>
-      <a href="#method">Method</a>
+      <a href="#contact">Contact</a>
     </nav>
   </header>
 
@@ -51,17 +50,83 @@
       <a class="hero__reel" href="#projects">Watch showreel <span class="hero__reel-icon" aria-hidden="true">▶</span></a>
     </section>
 
-    <!-- The following sections are built in the next stage (layout, no effects). -->
-    <section class="section-stub" id="projects">
-      <p class="eyebrow">Coming soon</p>
-      <h2>Projects</h2>
+    <section class="projects" id="projects" aria-labelledby="projects-title">
+      <div class="projects__head">
+        <h2 class="section-title" id="projects-title">Recent <span class="section-title__light">projects.</span></h2>
+        <p class="projects__intro">A selection. Click a row to open the project.</p>
+      </div>
+
+      <ol class="project-list">
+        <li>
+          <a class="project" href="https://lautarovolcan.github.io/zoxta_website/" target="_blank" rel="noopener">
+            <h3 class="project__name">ZOXTA</h3>
+            <p class="project__desc">Website for a Barcelona-based techno DJ: bio, sets, gallery, rider and booking.</p>
+            <p class="project__tags">Web design · Development</p>
+            <p class="project__year">2026</p>
+            <span class="project__arrow" aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="https://volcan.lautaroferrandi.com/" target="_blank" rel="noopener">
+            <h3 class="project__name">Lautaro Volcan</h3>
+            <p class="project__desc">DJ portfolio with mixes, video sets, press kit and booking.</p>
+            <p class="project__tags">Web design · Development</p>
+            <p class="project__year">2026</p>
+            <span class="project__arrow" aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="https://ampux.lautaroferrandi.com/" target="_blank" rel="noopener">
+            <h3 class="project__name">Ampux</h3>
+            <p class="project__desc">Web app for writing screenplays, from first draft to formatted script.</p>
+            <p class="project__tags">Web app · UX/UI</p>
+            <p class="project__year">2026</p>
+            <span class="project__arrow" aria-hidden="true">↗</span>
+          </a>
+        </li>
+      </ol>
     </section>
-    <section class="section-stub" id="services"><h2>Services</h2></section>
-    <section class="section-stub" id="method"><h2>Method</h2></section>
-    <section class="section-stub" id="contact"><h2>Contact</h2></section>
   </main>
 
+  <footer class="footer" id="contact">
+    <div class="footer__main">
+      <div class="footer__cta">
+        <h2 class="section-title">Got an idea? <span class="section-title__light">Let's shape it.</span></h2>
+        <p class="footer__text">Media studio based in Barcelona. Video and motion, websites and apps, and training.</p>
+        <!-- Placeholder address: not active yet -->
+        <a class="footer__mail" href="#contact" data-placeholder>info@croscatstudio.com</a>
+      </div>
+
+      <div class="footer__cols">
+        <div>
+          <p class="footer__label">On this page</p>
+          <ul class="footer__list">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#projects">Projects</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <!-- Placeholder profiles: the links go nowhere for now -->
+          <p class="footer__label">Elsewhere</p>
+          <ul class="footer__list footer__social">
+            <li><a href="#contact" data-placeholder>Instagram</a></li>
+            <li><a href="#contact" data-placeholder>LinkedIn</a></li>
+            <li><a href="#contact" data-placeholder>Vimeo</a></li>
+            <li><a href="#contact" data-placeholder>Behance</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__bottom">
+      <p>© 2026 croscat studio · Barcelona</p>
+      <a href="#home">Back to top ↑</a>
+    </div>
+  </footer>
+
   <script src="js/dots.js" defer></script>
+  <script src="js/site.js" defer></script>
   <script src="js/hero.js" defer></script>
 </body>
 </html>

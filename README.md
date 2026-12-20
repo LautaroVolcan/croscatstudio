@@ -9,6 +9,7 @@ index.html
 css/styles.css      dark palette v2, typography, layout
 js/hero.js          hero: WebGL2 particles + lens
 js/dots.js          page-wide dot grid with cursor ripples
+js/site.js          custom cursor, solid nav after the hero, placeholder links
 assets/img/         images used by the site
 assets/source/      Magnific originals (not committed)
 ```
@@ -35,6 +36,15 @@ then open http://localhost:8000
 Tweakable values live in `CONFIG` at the top of `js/hero.js` and `O` at the top of `js/dots.js`.
 
 Behind the whole page there is a faint dot grid; moving the mouse sends ripples through it.
+
+## Page
+
+Hero, then a list of recent projects (plain rows that open the project in a new tab), then the footer.
+The e-mail (info@croscatstudio.com) and social links are placeholders and go nowhere yet (`data-placeholder`).
+
+## Cursor
+
+The native cursor only shows over clickable things. Inside the hero the lens is the cursor: a small red ring over empty space that opens into the magnifier over the robot. Elsewhere a small red ring follows the pointer. Touch devices keep their normal behaviour.
 
 ## Image source
 
