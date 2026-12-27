@@ -12,6 +12,7 @@ js/dots.js          page-wide dot grid with cursor ripples
 js/site.js          custom cursor, solid nav after the hero, placeholder links
 assets/img/         images used by the site (logo-croscat-studio.svg = main logo)
 favicon.svg         tab icon (the symbol), with favicon-32.png and apple-touch-icon.png as fallbacks
+assets/fonts/       Croscat Ash (headlines, name) and Satoshi variable (body text)
 assets/source/      Magnific originals (not committed)
 ```
 
