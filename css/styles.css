@@ -87,11 +87,11 @@ a { color: inherit; }
   backdrop-filter: blur(10px);
   border-bottom-color: var(--line);
 }
-.nav__logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.nav__logo { display: flex; align-items: center; gap: 9.2px; text-decoration: none; }
 .logo-symbol { display: block; height: 26px; width: auto; }
-.wordmark { white-space: nowrap; font-family: var(--font-display); font-weight: 300; font-size: 23px; line-height: 1; letter-spacing: -.01em; color: var(--text); }
+.wordmark { white-space: nowrap; font-family: var(--font-display); font-weight: 300; font-size: 32px; line-height: 1; letter-spacing: -.01em; color: var(--text); }
 .wordmark b { font-weight: 700; }
-@media (max-width: 820px) { .logo-symbol { height: 22px; } .wordmark { font-size: 20px; } }
+@media (max-width: 820px) { .nav__logo { gap: 7.8px; } .logo-symbol { height: 22px; } .wordmark { font-size: 27px; } }
 .nav__links { display: flex; gap: 36px; }
 .nav__links a { text-decoration: none; font-size: 15px; color: var(--text); opacity: .85; transition: opacity .2s; }
 .nav__links a:hover { opacity: 1; }
@@ -142,7 +142,7 @@ a { color: inherit; }
 .no-gl .hero__fallback { opacity: 1; }
 .no-gl .hero__gl { display: none; }
 
-.hero__content { max-width: 720px; position: relative; }
+.hero__content { max-width: 600px; position: relative; }
 .eyebrow {
   margin: 0 0 20px;
   font-size: 13px;
@@ -155,10 +155,11 @@ a { color: inherit; }
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2.4rem, 4.6vw, 4.2rem);
+  font-size: clamp(2.4rem, 5vw, 4.6rem);
   line-height: 1.04;
   letter-spacing: -.03em;
 }
+.hero__title-bold { display: block; }
 .hero__title-light { display: block; font-weight: 300; color: rgba(243, 221, 212, .62); }
 .hero__lead { max-width: 440px; margin: 28px 0 36px; color: var(--muted); font-size: 17px; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -308,3 +309,21 @@ a { color: inherit; }
 html.cursor-show .cursor-ring { opacity: 1; }
 html.cursor-link .cursor-ring,
 html.cursor-gl .cursor-ring { opacity: 0; }
+
+/* ---------- Metric match ----------
+   Croscat Ash is narrower than Unbounded and Satoshi differs slightly from Hanken Grotesk.
+   These values keep the font sizes and line breaks of the original layout:
+   headlines wrap in a box narrowed by the width ratio; body text gets a touch of tracking. */
+.hero__title-bold { max-width: calc(100% / 1.3035); }
+.hero__title-light { max-width: calc(100% / 1.23); }
+.footer .section-title { max-width: calc(100% / 1.258); }
+
+body { letter-spacing: .0075em; }
+.nav__links a { letter-spacing: .0135em; }
+.hero__reel, .footer__bottom a { letter-spacing: .0145em; }
+.btn { letter-spacing: -.003em; }
+.eyebrow { letter-spacing: .0997em; }
+.footer__label { letter-spacing: .1009em; }
+.footer__list a { letter-spacing: -.005em; }
+.project__year { letter-spacing: -.042em; }
+.project__desc { letter-spacing: .0077em; }
